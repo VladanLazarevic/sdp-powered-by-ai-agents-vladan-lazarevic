@@ -1,13 +1,17 @@
 @startuml c4-context
-' Using local C4 include to prevent network timeout issues
 !include <C4/C4_Context>
-
 LAYOUT_WITH_LEGEND()
 
-Person(operator, "Mission Operator", "Sends movement commands to the rover and monitors mission status.")
-System(rover_system, "Mars Rover System", "Software system for controlling rover movement and processing telemetry.")
-System_Ext(nasa_api, "NASA Deep Space Network", "Relays signals between Earth and Mars.")
+Person(controller, "Mission Controller", "Submits rover missions and queries final positions via HTTP.")
+Person(developer, "Developer", "Runs domain logic locally with PyTest; deploys via IaC.")
 
-Rel(operator, rover_system, "Sends commands via", "HTTPS/JSON")
-Rel(rover_system, nasa_api, "Transmits instructions to rover via", "Satellite Link")
+System(marsRover, "Mars Rover System", "Accepts a plateau map and a command sequence; returns the rover's final position and direction. Persists mission history.")
+
+System_Ext(aws_eventbridge, "AWS EventBridge", "Receives domain events (e.g. MissionCompleted) for audit and future integrations.")
+
+Rel(controller, marsRover, "POST /v1/missions", "HTTPS/JSON")
+Rel(controller, marsRover, "GET /v1/missions/{id}", "HTTPS/JSON")
+Rel(developer, marsRover, "Deploys & tests", "SAM CLI / PyTest")
+Rel(marsRover, aws_eventbridge, "Publishes domain events", "AWS SDK")
+
 @enduml

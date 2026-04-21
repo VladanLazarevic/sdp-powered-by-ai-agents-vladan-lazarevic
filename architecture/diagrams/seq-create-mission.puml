@@ -1,0 +1,36 @@
+@startuml 06-seq-create-mission
+title Create Mission — Happy Path
+
+actor "Mission Controller" as ctrl
+participant "API Gateway" as apigw
+participant "Lambda Handler" as handler
+participant "MissionService" as svc
+participant "Rover Aggregate" as rover
+participant "MissionRepository" as repo
+participant "Event Publisher\n(Lambda)" as pub
+participant "EventBridge" as eb
+database "DynamoDB" as db
+
+ctrl -> apigw : POST /v1/missions\n{plateau, start, commands}
+apigw -> handler : proxy event
+
+handler -> svc : create_mission(plateau, start, commands)
+svc -> rover : Rover(start, plateau)
+svc -> rover : execute(commands)
+rover -> rover : apply each command\n(skip if blocked)
+rover --> svc : final_position, blocked_commands
+
+svc -> repo : save(mission)
+repo -> db : PutItem
+db --> repo : OK
+repo --> svc : mission_id
+
+svc --> handler : MissionResult
+handler --> apigw : 201 {mission_id, final_position}
+apigw --> ctrl : 201 response
+
+handler -> pub : invoke async (MissionCompleted payload)
+pub -> eb : PutEvents
+eb --> pub : OK
+
+@enduml

@@ -1,0 +1,37 @@
+@startuml 06-seq-blocked-move
+title Create Mission — Blocked Move
+
+actor "Mission Controller" as ctrl
+participant "API Gateway" as apigw
+participant "Lambda Handler" as handler
+participant "MissionService" as svc
+participant "Rover Aggregate" as rover
+participant "MissionRepository" as repo
+database "DynamoDB" as db
+
+ctrl -> apigw : POST /v1/missions\n{plateau, start, commands}
+apigw -> handler : proxy event
+
+handler -> svc : create_mission(plateau, start, commands)
+svc -> rover : Rover(start, plateau)
+
+loop for each command
+    svc -> rover : execute(command)
+    alt move is safe
+        rover -> rover : update position
+    else boundary or obstacle
+        rover -> rover : skip command\nrecord as blocked
+    end
+end
+
+rover --> svc : final_position, blocked_commands
+
+svc -> repo : save(mission)
+repo -> db : PutItem
+db --> repo : OK
+
+svc --> handler : MissionResult (includes blocked list)
+handler --> apigw : 201 {mission_id, final_position, blocked_commands}
+apigw --> ctrl : 201 response
+
+@enduml

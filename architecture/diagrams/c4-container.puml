@@ -1,0 +1,22 @@
+@startuml 05-container
+!include <C4/C4_Container>
+LAYOUT_WITH_LEGEND()
+
+Person(controller, "Mission Controller", "Submits missions via HTTP.")
+
+System_Boundary(marsRover, "Mars Rover System") {
+    Container(apigw, "API Gateway", "AWS API Gateway", "HTTPS entry point. Routes POST /v1/missions and GET /v1/missions/{id}.")
+    Container(missionLambda, "Mission Lambda", "Python / AWS Lambda", "Handles mission creation and retrieval. Runs domain logic.")
+    ContainerDb(dynamo, "Missions Table", "AWS DynamoDB", "Single-table store for missions and rover state.")
+    Container(eventPublisher, "Event Publisher", "Python / AWS Lambda", "Publishes MissionCompleted events to EventBridge.")
+}
+
+System_Ext(eventbridge, "AWS EventBridge", "Receives MissionCompleted domain events.")
+
+Rel(controller, apigw, "POST /v1/missions\nGET /v1/missions/{id}", "HTTPS/JSON")
+Rel(apigw, missionLambda, "Invokes", "AWS proxy integration")
+Rel(missionLambda, dynamo, "Reads / Writes mission", "AWS SDK")
+Rel(missionLambda, eventPublisher, "Invokes async", "Lambda invoke")
+Rel(eventPublisher, eventbridge, "PutEvents MissionCompleted", "AWS SDK")
+
+@enduml
