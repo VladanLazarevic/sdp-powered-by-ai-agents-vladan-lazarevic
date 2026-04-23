@@ -1,0 +1,45 @@
+@startuml 07-deployment
+!include <C4/C4_Deployment>
+LAYOUT_WITH_LEGEND()
+
+Deployment_Node(internet, "Internet", "Public network") {
+    Person(controller, "Mission Controller", "HTTP client")
+}
+
+Deployment_Node(aws, "AWS Cloud", "us-east-1") {
+
+    Deployment_Node(edge, "Edge / API layer") {
+        Deployment_Node(apigw, "API Gateway", "AWS API Gateway (REST)") {
+            Container(api, "Mars Rover API", "REST", "Routes /v1/missions")
+        }
+    }
+
+    Deployment_Node(compute, "Serverless Compute") {
+        Deployment_Node(lambda1, "Mission Lambda", "AWS Lambda (Python 3.12)") {
+            Container(missionFn, "mission_handler", "Python", "Create / retrieve missions")
+        }
+        Deployment_Node(lambda2, "Event Publisher Lambda", "AWS Lambda (Python 3.12)") {
+            Container(publishFn, "event_publisher", "Python", "Publish MissionCompleted")
+        }
+    }
+
+    Deployment_Node(storage, "Storage") {
+        Deployment_Node(dynamoNode, "Missions Table", "AWS DynamoDB (on-demand)") {
+            ContainerDb(table, "mars-rover-missions", "DynamoDB", "Single-table design")
+        }
+    }
+
+    Deployment_Node(eventing, "Eventing") {
+        Deployment_Node(ebNode, "Mars Rover Event Bus", "AWS EventBridge") {
+            Container(bus, "mars-rover-bus", "EventBridge", "Receives MissionCompleted events")
+        }
+    }
+}
+
+Rel(controller, api, "HTTPS/JSON", "POST /v1/missions, GET /v1/missions/{id}")
+Rel(api, missionFn, "Proxy invoke", "AWS Lambda integration")
+Rel(missionFn, table, "PutItem / GetItem", "AWS SDK")
+Rel(missionFn, publishFn, "Async invoke", "Lambda invoke")
+Rel(publishFn, bus, "PutEvents", "AWS SDK")
+
+@enduml

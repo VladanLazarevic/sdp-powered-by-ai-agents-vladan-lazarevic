@@ -1,0 +1,17 @@
+@startuml c4-context
+!include <C4/C4_Context>
+LAYOUT_WITH_LEGEND()
+
+Person(controller, "Mission Controller", "Submits rover missions and queries final positions via HTTP.")
+Person(developer, "Developer", "Runs domain logic locally with PyTest; deploys via IaC.")
+
+System(marsRover, "Mars Rover System", "Accepts a plateau map and a command sequence; returns the rover's final position and direction. Persists mission history.")
+
+System_Ext(aws_eventbridge, "AWS EventBridge", "Receives domain events (e.g. MissionCompleted) for audit and future integrations.")
+
+Rel(controller, marsRover, "POST /v1/missions", "HTTPS/JSON")
+Rel(controller, marsRover, "GET /v1/missions/{id}", "HTTPS/JSON")
+Rel(developer, marsRover, "Deploys & tests", "SAM CLI / PyTest")
+Rel(marsRover, aws_eventbridge, "Publishes domain events", "AWS SDK")
+
+@enduml

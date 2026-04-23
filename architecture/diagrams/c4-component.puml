@@ -1,0 +1,21 @@
+@startuml 05-component
+!include <C4/C4_Component>
+LAYOUT_WITH_LEGEND()
+
+Container_Boundary(missionLambda, "Mission Lambda") {
+    Component(handler, "Lambda Handler", "Python", "Parses API Gateway event; delegates to MissionService; formats HTTP response.")
+    Component(missionService, "MissionService", "Python", "Application layer. Orchestrates mission creation and retrieval use cases.")
+    Component(rover, "Rover Aggregate", "Python", "Domain aggregate. Enforces movement rules, boundary and obstacle checks.")
+    Component(plateau, "Plateau", "Python", "Domain entity. Holds grid dimensions and obstacle positions.")
+    Component(missionRepo, "MissionRepository", "Python / boto3", "DynamoDB adapter. Persists and retrieves Mission records.")
+}
+
+ContainerDb(dynamo, "Missions Table", "AWS DynamoDB", "Single-table store.")
+
+Rel(handler, missionService, "Calls")
+Rel(missionService, rover, "Creates and commands")
+Rel(missionService, plateau, "Constructs")
+Rel(missionService, missionRepo, "Saves / loads mission")
+Rel(missionRepo, dynamo, "Reads / Writes", "AWS SDK")
+
+@enduml
