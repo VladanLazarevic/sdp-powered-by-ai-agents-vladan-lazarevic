@@ -63,3 +63,11 @@ repos:
         language: system
         files: '\.puml$'
         pass_filenames: false
+
+    # Runs tests inside a Docker container
+      - id: docker-test
+        name: Run tests in Docker
+        entry: bash scripts/hooks/docker-test.sh
+        language: system
+        pass_filenames: false
+        always_run: true
