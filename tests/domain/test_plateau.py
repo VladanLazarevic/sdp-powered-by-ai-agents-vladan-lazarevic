@@ -32,3 +32,15 @@ def test_plateau_be_1_1_s2_given_zero_dimensions_when_constructed_then_raises_er
 
     with pytest.raises(InvalidPlateauError):
         Plateau(width=5, height=0)
+
+
+def test_plateau_be_1_1_s3_given_obstacle_out_of_bounds_when_constructed_then_raises():
+    """
+    ID: PLATEAU-BE-1.1-S3
+    GIVEN: An obstacle position outside the plateau bounds (e.g. (6,6) on a 5x5 grid)
+    WHEN: Plateau is constructed
+    THEN: InvalidPlateauError is raised
+    """
+    # GIVEN / WHEN / THEN
+    with pytest.raises(InvalidPlateauError):
+        Plateau(width=5, height=5, obstacles=[(6, 6)])
