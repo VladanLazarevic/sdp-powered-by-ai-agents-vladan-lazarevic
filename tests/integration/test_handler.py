@@ -40,3 +40,39 @@ def test_MISSION_BE_1_2_S1_given_valid_request_when_post_missions_then_returns_2
     assert data["final_position"]["y"] == 3
     assert data["final_position"]["direction"] == "N"
     assert data["blocked_commands"] == []
+
+
+def test_MISSION_BE_1_2_S2_given_invalid_plateau_when_post_missions_then_returns_400():
+    """
+    ID: MISSION-BE-1.2-S2
+    GIVEN: an HTTP request with a malformed or invalid body field (invalid plateau)
+    WHEN: the Handler attempts to parse the request
+    THEN: the handler returns HTTP 400 with an error response body:
+          {"error": "<ErrorType>", "message": "<detail>"}
+    """
+    # GIVEN
+    from src.infrastructure.handler import app
+
+    client = app.test_client()
+
+    request_body = {
+        "plateau": {"width": 0, "height": 5, "obstacles": []},
+        "start": {"x": 1, "y": 2, "direction": "N"},
+        "commands": ["M"],
+    }
+
+    # WHEN
+    response = client.post(
+        "/v1/missions",
+        data=json.dumps(request_body),
+        content_type="application/json",
+    )
+
+    # THEN
+    assert response.status_code == 400
+    data = json.loads(response.data)
+    assert "error" in data
+    assert "message" in data
+    assert "InvalidPlateauError" in data["error"]
+    assert "Plateau dimensions must be greater than zero" in data["message"]
+
