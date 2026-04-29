@@ -11,7 +11,7 @@
 ### Backend Sub-story: ROVER-BE-1.1
 
 **Title**: Implement `Rover` aggregate — turn left, turn right, and move forward logic
-**Traceability**: Architecture Section 4.2 (Rover aggregate root, Command value object), Section 1.1 (Core behaviour: L/R/M commands), ADR-002 (Pure Python domain layer)
+**Traceability**: Architecture Section 5.2 (Rover aggregate root, Command value object), Section 1.1 (Core behaviour: L/R/M commands)
 
 **Scenario**: ROVER-BE-1.1-S1
 
@@ -42,7 +42,7 @@ THEN an InvalidCommandError is raised before any command is executed
 ### Backend Sub-story: ROVER-BE-1.2
 
 **Title**: Implement `Direction` value object — cardinal rotation table
-**Traceability**: Architecture Section 4.2 (Direction value object), ADR-002 (Pure Python domain layer, no AWS imports)
+**Traceability**: Architecture Section 5.2 (Direction value object)
 
 **Scenario**: ROVER-BE-1.2-S1
 
@@ -64,25 +64,35 @@ THEN the rotation cycle is N → E → S → W → N
 
 ### Infrastructure Sub-story: ROVER-INFRA-1.1
 
-**Title**: Configure CloudWatch Log Group with structured JSON retention for Mission Lambda
-**Traceability**: Architecture Section 8.3 (Logging & Observability — CloudWatch Logs, structured JSON, command outcome fields), Section 7.2 (Mission Lambda resource)
+**Title**: Configure pytest execution inside Docker container with structured logging
+**Traceability**: Architecture Section 8.3 (Logging & Observability — structured JSON, command outcome fields)
 
 **Scenario**: ROVER-INFRA-1.1-S1
 
 ```
-GIVEN the SAM template defines an explicit CloudWatch Log Group for MissionFunction
-  AND retention is set to 14 days
-WHEN a mission executes commands
-THEN each command produces a structured JSON log record in CloudWatch containing:
-  timestamp, level, mission_id, command, and outcome (executed or blocked)
+GIVEN the Dockerfile installs pytest and all dependencies
+WHEN docker build -t mars-rover . is executed
+THEN the build completes successfully
+  AND pytest is available in the container PATH
 ```
 
 **Scenario**: ROVER-INFRA-1.1-S2
 
 ```
-GIVEN the Log Group exists
-WHEN sam deploy is run for a second time
-THEN CloudFormation updates the stack without deleting existing log records
+GIVEN the Docker container is built
+WHEN docker run mars-rover pytest tests/ is executed
+THEN pytest discovers and runs all test files
+  AND test results are printed to stdout
+  AND the container exits with code 0 if all tests pass
+```
+
+**Scenario**: ROVER-INFRA-1.1-S3
+
+```
+GIVEN a mission executes commands inside the container
+WHEN structured JSON logs are emitted
+THEN each log record contains: timestamp, level, mission_id, command, and outcome (executed or blocked)
+  AND logs are written to stdout for Docker log collection
 ```
 
 ---
@@ -121,7 +131,7 @@ THEN the API returns HTTP 400 with body: {"error": "InvalidCommandError", "messa
 ### Backend Sub-story: ROVER-BE-2.1
 
 **Title**: Implement boundary check in `Rover` aggregate before applying an `M` command
-**Traceability**: Architecture Section 1.1 (boundary enforcement behaviour), Section 4.2 (Rover aggregate root enforces all invariants), Section 10.2 QS-01 (Correctness: Boundary enforcement)
+**Traceability**: Architecture Section 1.1 (boundary enforcement behaviour), Section 5.2 (Rover aggregate root enforces all invariants), Section 10.2 QS-01 (Correctness: Boundary enforcement)
 
 **Scenario**: ROVER-BE-2.1-S1
 
@@ -157,26 +167,26 @@ THEN the first two M commands execute (rover moves to (3,2) then (4,2))
 
 ### Infrastructure Sub-story: ROVER-INFRA-2.1
 
-**Title**: Create CloudWatch Metric Filter and Alarm for boundary-blocked commands
-**Traceability**: Architecture Section 8.3 (every command outcome logged at INFO with `outcome: blocked`), Section 7.2 (Mission Lambda / CloudWatch Logs), ADR-005 (SAM IaC)
+**Title**: Verify pytest test discovery for boundary enforcement tests
+**Traceability**: Architecture Section 8.3 (every command outcome logged at INFO with `outcome: blocked`)
 
 **Scenario**: ROVER-INFRA-2.1-S1
 
 ```
-GIVEN the SAM template defines a CloudWatch Metric Filter on the MissionFunction Log Group
-  AND the filter pattern matches structured JSON records where outcome = "blocked" AND reason = "boundary"
-  AND a custom metric "RoverBoundaryBlocked" is emitted to namespace "MarsRover"
-WHEN a mission produces at least one boundary-blocked command
-THEN the metric count increments by the number of blocked commands within 60 seconds
+GIVEN test files exist in tests/ directory covering boundary enforcement
+WHEN docker run mars-rover pytest tests/ -v is executed
+THEN pytest discovers all boundary test cases
+  AND test names are displayed in verbose output
+  AND all boundary tests pass
 ```
 
 **Scenario**: ROVER-INFRA-2.1-S2
 
 ```
-GIVEN a CloudWatch Alarm is defined on the "RoverBoundaryBlocked" metric with threshold >= 10 in a 5-minute period
-WHEN the alarm threshold is breached
-THEN the alarm transitions to ALARM state
-  AND an SNS notification is published to the configured ops topic
+GIVEN a boundary-blocked command is executed during a test
+WHEN the test runs inside the Docker container
+THEN structured JSON logs show outcome = "blocked" AND reason = "boundary"
+  AND the logs are visible in docker logs output
 ```
 
 ---
@@ -221,7 +231,7 @@ THEN blocked_commands is an empty array []
 ### Backend Sub-story: ROVER-BE-3.1
 
 **Title**: Implement obstacle check in `Rover` aggregate using `Plateau` obstacle map
-**Traceability**: Architecture Section 1.1 (obstacle enforcement behaviour), Section 4.2 (Plateau entity holds obstacle positions; Rover enforces invariants), Section 10.2 QS-02 (Correctness: Obstacle enforcement)
+**Traceability**: Architecture Section 1.1 (obstacle enforcement behaviour), Section 5.2 (Plateau entity holds obstacle positions; Rover enforces invariants), Section 10.2 QS-02 (Correctness: Obstacle enforcement)
 
 **Scenario**: ROVER-BE-3.1-S1
 
@@ -258,7 +268,7 @@ THEN an InvalidPlateauError is raised before any command is executed
 ### Backend Sub-story: ROVER-BE-3.2
 
 **Title**: Implement `Plateau` entity — store and query obstacle positions
-**Traceability**: Architecture Section 4.2 (Plateau domain entity, obstacle positions), Section 5.2 (Plateau component in Mission Lambda), ADR-002 (Pure Python, no AWS imports)
+**Traceability**: Architecture Section 5.2 (Plateau domain entity, obstacle positions)
 
 **Scenario**: ROVER-BE-3.2-S1
 
@@ -280,26 +290,26 @@ THEN it returns False
 
 ### Infrastructure Sub-story: ROVER-INFRA-3.1
 
-**Title**: Create CloudWatch Metric Filter and Alarm for obstacle-blocked commands
-**Traceability**: Architecture Section 8.3 (structured JSON log per command with outcome and reason fields), Section 7.2 (Mission Lambda CloudWatch Logs), ADR-005 (SAM IaC)
+**Title**: Verify pytest test discovery for obstacle avoidance tests
+**Traceability**: Architecture Section 8.3 (structured JSON log per command with outcome and reason fields)
 
 **Scenario**: ROVER-INFRA-3.1-S1
 
 ```
-GIVEN the SAM template defines a CloudWatch Metric Filter on the MissionFunction Log Group
-  AND the filter pattern matches structured JSON records where outcome = "blocked" AND reason = "obstacle"
-  AND a custom metric "RoverObstacleBlocked" is emitted to namespace "MarsRover"
-WHEN a mission produces at least one obstacle-blocked command
-THEN the metric count increments within 60 seconds of mission completion
+GIVEN test files exist in tests/ directory covering obstacle avoidance
+WHEN docker run mars-rover pytest tests/ -v is executed
+THEN pytest discovers all obstacle test cases
+  AND test names are displayed in verbose output
+  AND all obstacle tests pass
 ```
 
 **Scenario**: ROVER-INFRA-3.1-S2
 
 ```
-GIVEN a CloudWatch Alarm on "RoverObstacleBlocked" with threshold >= 5 in a 5-minute period
-WHEN the alarm threshold is breached
-THEN the alarm transitions to ALARM state
-  AND an SNS notification is published to the configured ops topic
+GIVEN an obstacle-blocked command is executed during a test
+WHEN the test runs inside the Docker container
+THEN structured JSON logs show outcome = "blocked" AND reason = "obstacle"
+  AND the logs are visible in docker logs output
 ```
 
 ---

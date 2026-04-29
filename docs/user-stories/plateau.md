@@ -11,7 +11,7 @@
 ### Backend Sub-story: PLATEAU-BE-1.1
 
 **Title**: Implement `Plateau` entity — construction, dimension validation, and obstacle registration
-**Traceability**: Architecture Section 4.2 (Plateau domain entity, holds grid dimensions and obstacle positions), Section 5.2 (Plateau component constructed by MissionService), ADR-002 (Pure Python domain layer)
+**Traceability**: Architecture Section 5.2 (Plateau domain entity, holds grid dimensions and obstacle positions)
 
 **Scenario**: PLATEAU-BE-1.1-S1
 
@@ -62,34 +62,34 @@ THEN a Plateau entity is constructed and passed to the Rover aggregate
 GIVEN a mission request payload with plateau: {width: -1, height: 5, obstacles: []}
 WHEN MissionService.create_mission attempts to construct the Plateau
 THEN an InvalidPlateauError is raised
-  AND the Lambda Handler returns HTTP 400
+  AND the handler returns HTTP 400
 ```
 
 ---
 
 ### Infrastructure Sub-story: PLATEAU-INFRA-1.1
 
-**Title**: Define DynamoDB single-table schema for Mission records including plateau metadata
-**Traceability**: Architecture Section 7.2 (Missions Table — DynamoDB on-demand, single-table), ADR-003 (PK=MISSION#<id>, SK=METADATA), ADR-005 (SAM IaC)
+**Title**: Verify Docker build includes all dependencies for Plateau entity
+**Traceability**: Architecture Section 7.2 (Local Docker deployment)
 
 **Scenario**: PLATEAU-INFRA-1.1-S1
 
 ```
-GIVEN the SAM template defines a DynamoDB table "mars-rover-missions"
-  AND BillingMode is PAY_PER_REQUEST
-  AND the table has PK (String) and SK (String) as the key schema
-WHEN sam deploy is executed
-THEN the table is created with on-demand capacity
-  AND a PutItem with PK="MISSION#<id>", SK="METADATA" persists the full mission record
-  including plateau width, height, obstacle list, final_position, and blocked_commands
+GIVEN the Dockerfile copies requirements.txt and installs dependencies
+WHEN docker build -t mars-rover . is executed
+THEN the build completes successfully
+  AND all Python dependencies are installed in the container
+  AND no dependency errors occur during build
 ```
 
 **Scenario**: PLATEAU-INFRA-1.1-S2
 
 ```
-GIVEN the DynamoDB table exists
-WHEN a GetItem is performed with PK="MISSION#<id>", SK="METADATA"
-THEN the full mission record is returned including the original plateau definition
+GIVEN the Docker container is built
+WHEN docker run mars-rover pytest tests/test_plateau.py is executed
+THEN pytest discovers and runs all Plateau entity tests
+  AND all tests pass
+  AND the container exits with code 0
 ```
 
 ---

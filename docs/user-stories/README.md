@@ -9,21 +9,21 @@ A system with zero Core stories complete has zero utility.
 
 | ID | Title | Domain File | Status |
 |---|---|---|---|
-| MISSION-STORY-1 | Submit a Mission | mission.md | ✅ Done |
-| ROVER-STORY-1 | Execute Movement Commands | rover.md | ✅ Done |
-| ROVER-STORY-2 | Enforce Plateau Boundary | rover.md | ✅ Done |
-| ROVER-STORY-3 | Enforce Obstacle Avoidance | rover.md | ✅ Done |
-| MISSION-STORY-2 | Retrieve Mission Result | mission.md | ✅ Done |
-| PLATEAU-STORY-1 | Initialise Plateau Grid | plateau.md | ✅ Done |
+| MISSION-STORY-1 | Submit a Mission | mission.md | ⏳ Pending |
+| ROVER-STORY-1 | Execute Movement Commands | rover.md | ⏳ Pending |
+| ROVER-STORY-2 | Enforce Plateau Boundary | rover.md | ⏳ Pending |
+| ROVER-STORY-3 | Enforce Obstacle Avoidance | rover.md | ⏳ Pending |
+| MISSION-STORY-2 | Retrieve Mission Result | mission.md | ⏳ Pending |
+| PLATEAU-STORY-1 | Initialise Plateau Grid | plateau.md | ⏳ Pending |
 
 ### Supporting Stories (80%)
 
 | ID | Title | Domain File | Status |
 |---|---|---|---|
-| MISSION-STORY-3 | Implement MissionRepository DynamoDB Adapter | mission.md | ✅ Done |
-| EVENT-STORY-1 | Publish MissionCompleted Event | event.md | ✅ Done |
-| OBS-STORY-1 | Structured Command Audit Logging | observability.md | ✅ Done |
-| INFRA-STORY-1 | Deploy Full Stack via SAM | infra.md | ✅ Done |
+| MISSION-STORY-3 | Implement MissionRepository Local Adapter | mission.md | ⏳ Pending |
+| EVENT-STORY-1 | Publish MissionCompleted Event | event.md | ⏳ Pending |
+| OBS-STORY-1 | Structured Command Audit Logging | observability.md | ⏳ Pending |
+| INFRA-STORY-1 | Deploy Full Stack via Docker | infra.md | ⏳ Pending |
 
 ---
 
@@ -32,8 +32,8 @@ A system with zero Core stories complete has zero utility.
 | Metric | Value |
 |---|---|
 | Total stories | 10 |
-| Core stories done | 6 / 6 (100%) |
-| Supporting stories done | 4 / 4 (100%) |
-| Overall done | 10 / 10 (100%) |
+| Core stories done | 0 / 6 (0%) |
+| Supporting stories done | 0 / 4 (0%) |
+| Overall done | 0 / 10 (0%) |
 
-**Status**: ✅ All stories complete — System ready for implementation
+**Status**: ⏳ Ready for implementation — All stories regenerated for Local Docker deployment
